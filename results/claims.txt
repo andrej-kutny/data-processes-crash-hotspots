@@ -1,0 +1,56 @@
+1) WEEKLY: how many KSI crashes, and do they repeat in the same zone?
+   KSI crashes per week: mean 10.0 (10-90%: 6-15), in 99% distinct zones; ~3,900 zones are ranked
+   a KSI crash's zone had another KSI crash in the 4 weeks before: 3.2%; in the year before: 29.1%
+
+2) NIGHT
+   21-07h (42% of the hours): 27% of KSI crashes, 23% of all crashes; KSI per 100 crashes: night 3.1, day 2.4
+   KSI crashes by hour: 00-03h 6%, 03-06h 4%, 06-09h 12%, 09-12h 15%, 12-15h 17%, 15-18h 14%, 18-21h 17%, 21-24h 14%
+
+3) DO THE ZONES CHANGE? zones with a KSI crash in one year, and the next
+   2021->2022: 23% of 459 zones with KSI in 2021 have one again; 30% of 2022's KSI crashes are in those zones
+   2022->2023: 27% of 400 zones with KSI in 2022 have one again; 26% of 2023's KSI crashes are in those zones
+   2023->2024: 28% of 454 zones with KSI in 2023 have one again; 31% of 2024's KSI crashes are in those zones
+   2024->2025: 22% of 469 zones with KSI in 2024 have one again; 30% of 2025's KSI crashes are in those zones
+   2025->2026: 17% of 404 zones with KSI in 2025 have one again; 24% of 2026's KSI crashes are in those zones
+
+4) WEATHER: CRASHES OR SEVERITY? police-reported weather of each crash (unknown/blank left out)
+   all hours     KSI per 100 crashes: rain 2.13 vs dry 3.00 -> ratio 0.71 (90% range 0.64-0.79); rain crashes 11,950
+   day 07-21h    KSI per 100 crashes: rain 2.05 vs dry 2.81 -> ratio 0.73 (90% range 0.64-0.83); rain crashes 8,420
+   night 21-07h  KSI per 100 crashes: rain 2.29 vs dry 3.66 -> ratio 0.63 (90% range 0.52-0.76); rain crashes 3,530
+   (crash counts: when.py finds rainy hours have 1.19x the crashes and 0.93x the KSI crashes of comparable dry hours)
+
+5) IS THE WEATHER THE SAME ACROSS MADRID? rain reported in the same hour by crashes in different districts
+   147,250 pairs of districts in 33,710 hours: same answer (rain / no rain) 94.8%, Cohen's kappa 0.67
+   one grid point (Open-Meteo) vs each crash report: same answer 91.9%, kappa 0.55; 66% of crashes reported in rain fall in a grid-rain hour
+
+6) WEATHER CHANGE vs the previous 7 days, day by day (Madrid total; 2020 left out)
+   days with each: t_drop>5C 173, t_drop2-5C 444, t_rise2-5C 531, t_rise>5C 148, humid_jump 91, first_rain 86, snow 29, fog 0
+   (fog, weather code 45/48, never occurs in the archive and it has no visibility: visibility cannot be tested)
+
+   CRASHES per day: deviance explained in the next (unseen) year
+                               2022    2023    2024    2025    2026
+   calendar + weather today  +37.6%  +38.6%  +47.9%  +49.6%  +47.7%
+   + change vs last 7 days   +38.0%  +36.6%  +47.3%  +49.9%  +47.3%
+   rate ratio (90% range, resampling days): t_drop>5C 1.00 (0.97-1.03), t_drop2-5C 1.01 (0.99-1.03), t_rise2-5C 1.02 (1.00-1.04), t_rise>5C 1.03 (1.00-1.06), humid_jump 0.98 (0.94-1.02), first_rain 1.01 (0.96-1.05), snow 1.00 (0.91-1.06)
+
+   KSI per day: deviance explained in the next (unseen) year
+                              2022   2023   2024   2025   2026
+   calendar + weather today  -3.4%  +3.1%  -0.6%  +3.1%  +0.7%
+   + change vs last 7 days   -5.4%  +0.3%  -0.6%  +2.8%  +0.5%
+   rate ratio (90% range, resampling days): t_drop>5C 0.98 (0.85-1.11), t_drop2-5C 1.08 (1.00-1.17), t_rise2-5C 1.05 (0.98-1.14), t_rise>5C 1.01 (0.88-1.13), humid_jump 0.96 (0.77-1.11), first_rain 1.16 (1.00-1.34), snow 1.00 (0.72-1.32)
+
+7) LIVE LIST BY WEATHER: on days with this weather (grid point), top 100 zones by past crashes on such days vs today's list.
+   Each year 2023-2026 ranked from the 3 years before; counts pooled over the 4 years
+   rainy day (>= 1 mm)               21% of days | KSI: today's list 13.5%, weather list 14.5% (of 386) | crashes: today's list 16.4%, weather list 15.8% (of 17,754)
+   first rain after 7+ dry days       3% of days | KSI: today's list 11.7%, weather list 11.7% (of 77) | crashes: today's list 15.9%, weather list 13.9% (of 3,172)
+   temperature +-5C vs last 7 days   13% of days | KSI: today's list 16.6%, weather list 14.5% (of 235) | crashes: today's list 16.5%, weather list 15.7% (of 10,222)
+   all days (check)                 100% of days | KSI: today's list 17.1%, weather list 16.4% (of 1,946) | crashes: today's list 16.6%, weather list 16.7% (of 79,352)
+
+   Per-zone rain share (police reports, 3 years) added to the chosen yearly model:
+   chosen         deviance: tuning 0.4674, held out 0.4149 | KSI caught in top 100 [102, 96, 88, 51] = 337
+   + rain share   deviance: tuning 0.4675, held out 0.4148 | KSI caught in top 100 [104, 98, 88, 51] = 341
+
+8) ONE MONTH OF TRAFFIC IS ENOUGH (teammate's choice of October): sensors in January, April and July 2024 vs October 2024
+   enero    sensors in both 4,623: correlation of log volume with October 0.881 (rank 0.945); per zone 0.935; volume vs October 0.87x
+   abril    sensors in both 4,637: correlation of log volume with October 0.892 (rank 0.957); per zone 0.943; volume vs October 0.96x
+   julio    sensors in both 4,641: correlation of log volume with October 0.911 (rank 0.960); per zone 0.947; volume vs October 0.84x

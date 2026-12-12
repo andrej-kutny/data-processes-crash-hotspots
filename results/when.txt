@@ -1,0 +1,29 @@
+1) TIME WINDOWS: 25% of the week's hours, picked from the past 3 years' crashes
+   2023: 34% of all KSI crashes (554) and 32% of those in today's top-100 zones (102) fall in the windows; per-zone windows 39%; chance = 25%
+   2024: 37% of all KSI crashes (553) and 38% of those in today's top-100 zones (89) fall in the windows; per-zone windows 43%; chance = 25%
+   2025: 38% of all KSI crashes (470) and 34% of those in today's top-100 zones (88) fall in the windows; per-zone windows 28%; chance = 25%
+   2026: 40% of all KSI crashes (369) and 29% of those in today's top-100 zones (52) fall in the windows; per-zone windows 29%; chance = 25%
+   windows from 2023-2025: Mon 08-10h; Mon 14-16h; Mon 16-18h; Mon 18-20h; Tue 08-10h; Tue 14-16h; Tue 16-18h; Tue 18-20h; Wed 08-10h; Wed 14-16h; Wed 16-18h; Wed 18-20h; Thu 08-10h; Thu 14-16h; Thu 16-18h; Thu 18-20h; Thu 20-22h; Fri 14-16h; Fri 16-18h; Fri 18-20h; Fri 20-22h
+
+2) WEATHER, DAY BY DAY
+
+TARGET: ksi per day   (mean 1.4); deviance explained vs the yearly mean, test year never seen
+                                   2022   2023   2024   2025 2026 (Jan-Sep)
+calendar                          -0.9%  +2.0%  -0.2%  +2.0%          +1.5%
++ weather today                   -3.4%  +3.1%  -0.6%  +3.1%          +0.7%
++ weather today + last 7/14 days  -3.6%  +1.7%  -0.4%  +2.7%          +0.6%
+rate ratios (all years): rainy 1.00, heavy_rain 1.30, first_rain 1.15, snow 1.00, fog 1.00, hot 0.79, holiday 0.69
+
+TARGET: crashes per day   (mean 56.6); deviance explained vs the yearly mean, test year never seen
+                                    2022    2023    2024    2025 2026 (Jan-Sep)
+calendar                          +37.7%  +40.2%  +48.5%  +49.8%         +42.2%
++ weather today                   +37.6%  +38.6%  +47.9%  +49.6%         +47.7%
++ weather today + last 7/14 days  +27.8%  +39.1%  +47.6%  +48.5%         +46.9%
+rate ratios (all years): rainy 1.06, heavy_rain 1.11, first_rain 1.00, snow 1.00, fog 1.00, hot 0.96, holiday 0.68
+
+3) WEATHER, HOUR BY HOUR: rainy hours (>= 0.5 mm) vs dry hours of the same hour, weekday and month (2020 left out)
+   crashes: rainy hours have 1.19x the rate of comparable dry hours
+   ksi: rainy hours have 0.93x the rate of comparable dry hours
+   rainy hours are 3.3% of all hours and hold 109 of 3516 KSI crashes
+
+Rainy days (>=1 mm): 20% of days. Crashes/day 60.2 vs dry 55.7; KSI/day 1.34 vs dry 1.45

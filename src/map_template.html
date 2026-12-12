@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; }
+  header { padding: 10px 14px; border-bottom: 1px solid #ddd; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  #map { height: calc(100vh - 78px); }
+  .k { display: inline-block; width: 12px; height: 12px; vertical-align: middle; margin: 0 4px 0 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>__TITLE__</h1>
+  <span class="k" style="background:#b2182b"></span>rank 1–25
+  <span class="k" style="background:#ef8a62"></span>26–100
+  <span class="k" style="border:2px solid #2166ac"></span>not on today's list ·
+  <b>Patrol windows:</b> __WHEN__
+</header>
+<div id="map"></div>
+<script>
+const zones = __DATA__;
+const map = L.map("map").setView([40.42, -3.69], 12);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution: "© OpenStreetMap contributors"}).addTo(map);
+for (const z of zones) {
+  L.rectangle(z.b, {color: z.today > 100 ? "#2166ac" : "#555", weight: z.today > 100 ? 3 : 1,
+                    fillColor: z.rank <= 25 ? "#b2182b" : "#ef8a62", fillOpacity: 0.6})
+   .bindPopup(`<b>#${z.rank}</b> ${z.street}<br>${z.district}<br>Expected serious crashes, next 12 months: ${z.exp}<br>` +
+              `Last 12 months: ${z.c1} crashes, ${z.k1} serious<br>Rank on today's list: #${z.today}`)
+   .addTo(map);
+}
+</script>
+</body>
+</html>

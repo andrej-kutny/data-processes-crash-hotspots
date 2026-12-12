@@ -1,0 +1,12 @@
+19,211 rows -> zone_year.csv
+                      zones  ksi_next  zones_with_ksi
+split                                                
+train                  7579      1023           0.110
+validation             3848       547           0.120
+test                   3867       465           0.103
+extra (2026 Jan-Sep)   3917       364           0.080
+2022 KSI crashes in ranked zones: 99.2%
+2023 KSI crashes in ranked zones: 97.5%
+2024 KSI crashes in ranked zones: 98.9%
+2025 KSI crashes in ranked zones: 98.9%
+2026 KSI crashes in ranked zones: 98.6%
