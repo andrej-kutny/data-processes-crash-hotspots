@@ -91,7 +91,7 @@ d = d.dropna()
 NEW = ["t_drop>5C", "t_drop2-5C", "t_rise2-5C", "t_rise>5C", "humid_jump"]
 CHANGE = NEW + ["first_rain", "snow"]  # first_rain (rain after 7+ dry days) and snow are already in "weather today"
 print("   days with each: " + ", ".join(f"{x} {int(d[x].sum())}" for x in CHANGE + ["fog"]))
-print("   (fog, weather code 45/48, never occurs in the archive and it has no visibility: visibility cannot be tested)")
+print("   (fog, weather code 45/48, never occurs in this archive; visibility is tested with METAR airport reports in plots.py)")
 sets = {"calendar + weather today": CAL(d) + WEATHER_NOW, "+ change vs last 7 days": CAL(d) + WEATHER_NOW + NEW}
 for target in ["crashes", "ksi"]:
     rows = {}
