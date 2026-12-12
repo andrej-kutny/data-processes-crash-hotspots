@@ -3,21 +3,22 @@
   - Features: the same as in training, on 12-month windows ending at the last month in the crash files
     (crash dates are shifted so that window ends on 31 Dec of a "year"; build() is reused unchanged).
   - Model: the chosen model, trained on every feature year whose full next year is known (2021-2024).
-  - When: the 2-hour weekly windows that held most crashes in the past 3 years (validated in when.py).
-Writes data/processed/list_<yyyy-mm>.csv (all ranked zones) and list_<yyyy-mm>.html (map of the top 100).
+  - When: every two-hour slot of the week ranked by crashes in the past 3 years; patrol windows = slots at or above p33 (when.Q)
+    (validated in when.py and plots.py).
+Writes data/processed/list_<yyyy-mm>.csv (all ranked zones), slots_<yyyy-mm>.csv (all 84 slots ranked) and
+list_<yyyy-mm>.html (map of the top 100).
 
     python src/score.py
 """
 import json
 
-import numpy as np
 import pandas as pd
 
 import fetch
 from common import DATA, TOP, X, chosen, crashes, t, y
 from features import build, design
 from sources import to_lonlat
-from when import DAYS, windows
+from when import DAYS, Q, describe, ranking, windows
 
 model, cols, spec = chosen()
 date = pd.to_datetime(crashes.fecha, format="%d/%m/%Y")
@@ -46,16 +47,24 @@ out = now.sort_values("rank")[["rank", "rank_today", "street", "district", "expe
 stamp = f"{cut:%Y-%m}"
 out.to_csv(DATA / "processed" / f"list_{stamp}.csv", index=False, float_format="%.4g")
 
-slots = windows(crashes[date > cut - pd.DateOffset(years=3)])
-when_txt = "; ".join(f"{DAYS[d]} {', '.join(f'{2 * s:02d}-{2 * s + 2:02d}h' for s in sorted(g))}"
-                     for d, g in pd.Series(slots).groupby(np.array(slots) // 12).apply(lambda g: list(g % 12)).items())
+last3 = crashes[date > cut - pd.DateOffset(years=3)]
+slots = windows(last3)
+r = ranking(last3)
+r = pd.DataFrame({"rank": range(1, 85), "day": [DAYS[s // 12] for s in r.index], "hours": [f"{2 * (s % 12):02d}-{2 * (s % 12) + 2:02d}h" for s in r.index],
+                  "crashes_3y": r.crashes, "expected_ksi_12m": r.share * last3.ksi.sum() / 3, "share": r.share,
+                  "cum_share": r.cum_share, "percentile": r.percentile, "window": r.index.isin(slots)})
+r.to_csv(DATA / "processed" / f"slots_{stamp}.csv", index=False, float_format="%.4g")
+when_txt = describe(slots)
 
 top = out.head(TOP)
 new = (top.rank_today > TOP).sum()
 print(f"Data to {cut:%d %b %Y}; ranking for the next 12 months. Model: {spec['family']} {spec['params']}, {len(cols)} columns.")
 print(f"Top {TOP}: expected {top.expected_ksi_12m.sum():.0f} KSI crashes; {new} zones not on today's list.\n")
 print(top.head(20)[["rank", "rank_today", "street", "district", "expected_ksi_12m", "crashes_1y", "ksi_1y"]].round(2).to_string(index=False))
-print(f"\nPatrol windows (25% of the week's hours, ~1/3 of KSI crashes): {when_txt}")
+print(f"\nPatrol windows (slots at or above p{100 * Q:.0f} of crashes per slot, past 3 years: {len(slots)} of 84 = {len(slots) / 84:.0%} of "
+      f"the week, {r.share[r.window].sum():.0%} of crashes): {when_txt}")
+print("\nAll 84 slots, busiest first (the same in slots_*.csv):")
+print(r.round(3).to_string(index=False))
 
 # map of the top 100
 rect = lambda r: [[float(v[0]) for v in to_lonlat([r.zx * 250 + dx], [r.zy * 250 + dy], ref)][::-1] for dx, dy in ((0, 0), (250, 250))]
@@ -65,4 +74,4 @@ html = (DATA.parent / "src" / "map_template.html").read_text()
 html = html.replace("__DATA__", json.dumps(feats, ensure_ascii=False)).replace("__TITLE__", f"Zones to patrol, next 12 months (data to {cut:%d %b %Y})") \
            .replace("__WHEN__", when_txt)
 (DATA / "processed" / f"list_{stamp}.html").write_text(html, encoding="utf-8")
-print(f"\n-> data/processed/list_{stamp}.csv, list_{stamp}.html")
+print(f"\n-> data/processed/list_{stamp}.csv, slots_{stamp}.csv, list_{stamp}.html")

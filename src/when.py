@@ -1,7 +1,7 @@
-"""WHEN layer: in which hours should the patrols in the listed zones be? Run after features.py and weather.py.
+"""WHEN layer: in which hours should the patrols in the listed zones be? Run after features.py.
 
-  1. Time windows: the 21 two-hour slots of the week (25% of the hours) with most crashes in the past 3 years.
-     Checked on the next year: share of KSI crashes that fall inside them (25% would be no better than chance).
+  1. Time windows: the two-hour slots of the week at or above p33 of crashes per slot in the past 3 years (all but the
+     quietest third, ~56 slots). Checked on the next year: share of KSI crashes inside them vs their share of the hours (chance).
   2. Weather, day by day: Poisson regression of the KSI crashes of each day in Madrid on calendar, calendar + weather
      today, and + weather of the last 7/14 days. Rolling by year: train on earlier years, test on the next. 2020 left out.
   3. Weather, hour by hour: crashes and KSI crashes in rainy hours vs dry hours of the same hour, weekday and month.
@@ -64,9 +64,36 @@ def slot(c):
     return pd.to_datetime(c.fecha, format="%d/%m/%Y").dt.day_of_week * 12 + c.hora.str.split(":").str[0].astype(int) // 2
 
 
-def windows(c, share=0.25):
-    """The busiest slots of the week by crash count, covering `share` of the week's hours."""
-    return slot(c).value_counts().reindex(range(84), fill_value=0).nlargest(round(84 * share)).index.tolist()
+def ranking(c):
+    """Every two-hour slot of the week, busiest first: crashes, share of crashes (= expected share of next year's KSI
+    crashes, validated in plots.py), cumulative share, and percentile = share of the other slots it is at least as busy as (/84)."""
+    n = slot(c).value_counts().reindex(range(84), fill_value=0).sort_values(ascending=False, kind="stable")
+    return pd.DataFrame({"crashes": n, "share": n / n.sum(), "cum_share": n.cumsum() / n.sum(), "percentile": (n.rank(method="max") - 1) / 84})
+
+
+Q = 1 / 3  # default cut: patrol windows = slots at or above p33, i.e. all but the quietest third of the week
+
+
+def windows(c, q=Q):
+    """Patrol windows: slots at or above the q-th percentile of crashes per slot (default p33: ~56 slots; ties included).
+    A rule, not a budget: plots.py (time_windows_curve.png) shows what more or fewer slots buy."""
+    r = ranking(c)
+    return r.index[r.percentile >= q].tolist()
+
+
+def describe(slots):
+    """Slots as readable hours, consecutive slots merged: 'Mon 08-22h; Tue 08-24h; ...'."""
+    out = []
+    for d in range(7):
+        runs = []
+        for h in sorted(s % 12 for s in slots if s // 12 == d):
+            if runs and h == runs[-1][1] + 1:
+                runs[-1][1] = h
+            else:
+                runs.append([h, h])
+        if runs:
+            out.append(f"{DAYS[d]} " + ", ".join(f"{2 * a:02d}-{2 * b + 2:02d}h" for a, b in runs))
+    return "; ".join(out)
 
 
 CAL = lambda d: [c for c in d if c.startswith(("dow_", "month_"))] + ["holiday"]
@@ -77,7 +104,7 @@ if __name__ == "__main__":
     c = load_crashes()
     c["slot"] = slot(c)
     zy = pd.read_csv(DATA / "processed" / "zone_year.csv")
-    print("1) TIME WINDOWS: 25% of the week's hours, picked from the past 3 years' crashes")
+    print(f"1) TIME WINDOWS: slots at or above p{Q:.0%} of crashes per slot, from the past 3 years' crashes".replace("%", ""))
     for yr in range(2022, 2026):
         w = windows(c[c.year.between(yr - 2, yr)])
         nxt = c[(c.year == yr + 1) & c.ksi]
@@ -88,11 +115,11 @@ if __name__ == "__main__":
         city = past.slot.value_counts().reindex(range(84), fill_value=0)
         own = past.merge(top, on=["zx", "zy"]).groupby(["zx", "zy", "slot"]).size()
         per_zone = np.mean([s_ in (own.get((a, b), pd.Series(dtype=float)).reindex(range(84), fill_value=0)
-                                   + 20 * city / city.sum()).nlargest(21).index for a, b, s_ in zip(inz.zx, inz.zy, inz.slot)])
+                                   + 20 * city / city.sum()).nlargest(len(w)).index for a, b, s_ in zip(inz.zx, inz.zy, inz.slot)])
         print(f"   {yr + 1}: {nxt.slot.isin(w).mean():.0%} of all KSI crashes ({len(nxt)}) and {inz.slot.isin(w).mean():.0%} of those in"
-              f" today's top-100 zones ({len(inz)}) fall in the windows; per-zone windows {per_zone:.0%}; chance = 25%")
-    hours = sorted(windows(c[c.year.between(2023, 2025)]))
-    print("   windows from 2023-2025:", "; ".join(f"{DAYS[s_ // 12]} {2 * (s_ % 12):02d}-{2 * (s_ % 12) + 2:02d}h" for s_ in hours))
+              f" today's top-100 zones ({len(inz)}) fall in the {len(w)} windows; per-zone windows {per_zone:.0%}; chance = {len(w) / 84:.0%};"
+              f" windows from the previous year only: {nxt.slot.isin(windows(c[c.year == yr])).mean():.0%}")
+    print("   windows from 2023-2025:", describe(windows(c[c.year.between(2023, 2025)])))
 
     d = table()
     print("\n2) WEATHER, DAY BY DAY")
