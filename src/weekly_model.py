@@ -1,4 +1,4 @@
-"""A WEEKLY zone model (a teammate's answer to the WP3 feedback on weekly vs yearly). Reads data/raw/crashes/.
+"""A WEEKLY zone model (Alexander's answer to the WP3 feedback on weekly vs yearly). Reads data/raw/crashes/.
 
     python src/weekly_model.py      # data up to last Sunday (LAG 0)
     python src/weekly_model.py 6    # data 6 weeks late, as crash files arrive in practice

@@ -1,4 +1,4 @@
-"""Claims the team made while writing the final deliverable, each checked on the data. Run after weather.py.
+"""Claims the team made while writing the final deliverable, each checked on the data. Run after tune.py (uses the chosen model).
 
   1. "There are ~9 KSI crashes a week, usually in different zones": too few to rank zones week by week.
   2. "Most KSI crashes happen at night."
@@ -7,7 +7,7 @@
   5. "Weather is the same across Madrid: one station is enough, more stations would not help."
   6. "A CHANGE in the weather (temperature jump, first rain after dry days, snow, fog) brings more crashes, maybe KSI too."
   7. "So we could live-predict which zones are dangerous under the current weather": on days with a given weather,
-     do the (serious) crashes fall in other zones than usual? Also a teammate's per-zone rain share in the yearly model.
+     do the (serious) crashes fall in other zones than usual? Also Alexander's per-zone rain share in the yearly model.
 
     python src/claims.py
 """
@@ -135,7 +135,7 @@ known_ = c.weather.isin(["Despejado", "Nublado", "Lluvia débil", "LLuvia intens
 g = c.assign(r=known_ & c.weather.str.contains("luvia", case=False), n=known_).groupby(["zx", "zy", "year"])[["r", "n"]].sum()
 g3 = pd.concat([g.reset_index().assign(year=lambda d_, k_=k_: d_.year + k_) for k_ in range(3)]).groupby(["zx", "zy", "year"]).sum()
 m3 = t[["zx", "zy", "year"]].merge(g3.reset_index(), how="left").fillna(0)
-Xr = X.assign(rain_share=((m3.r + 0.08 * 5) / (m3.n + 5)).values)  # smoothed towards the city share (~8%), as the teammate did
+Xr = X.assign(rain_share=((m3.r + 0.08 * 5) / (m3.n + 5)).values)  # smoothed towards the city share (~8%), as Alexander did
 model, cols, _ = chosen()
 print("\n   Per-zone rain share (police reports, 3 years) added to the chosen yearly model:")
 for name, cs in [("chosen", cols), ("+ rain share", cols + ["rain_share"])]:
@@ -146,7 +146,7 @@ for name, cs in [("chosen", cols), ("+ rain share", cols + ["rain_share"])]:
         hits.append(caught(s_, yr))
     print(f"   {name:14s} deviance: tuning {np.mean(dev[:2]):.4f}, held out {np.mean(dev[2:]):.4f} | KSI caught in top 100 {hits} = {sum(hits)}")
 
-print("\n8) ONE MONTH OF TRAFFIC IS ENOUGH (teammate's choice of October): sensors in January, April and July 2024 vs October 2024")
+print("\n8) ONE MONTH OF TRAFFIC IS ENOUGH (Alexander's choice of October): sensors in January, April and July 2024 vs October 2024")
 import zipfile  # noqa: E402
 
 from sources import zone  # noqa: E402

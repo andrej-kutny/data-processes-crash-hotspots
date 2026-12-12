@@ -1,8 +1,9 @@
 # Where and when to act on road crashes in Madrid · Group 16
 
 Supporting code for the final deliverable (UPM, Data Processes). It ranks Madrid's 250 × 250 m zones by expected
-serious crashes (someone killed or seriously injured, **KSI**) over the next year, and picks the hours of the week
-when patrols in those zones cover most serious crashes.
+serious crashes (someone killed or seriously injured, **KSI**) over the next year, and ranks the two-hour slots of the
+week by expected crashes. Patrol windows = slots at or above p33 of crashes per slot in the past 3 years (all but the
+quietest third of the week), recomputed at every run; the cut is `Q` in `src/when.py`.
 
 **KPI (WP1):** share of next year's KSI crashes inside the 100 top-ranked zones.
 **Baseline (WP1):** today's list, the 100 zones with most crashes last year: **18.7%** of 2025's KSI crashes.
@@ -11,13 +12,19 @@ when patrols in those zones cover most serious crashes.
 
 ```bash
 pip install -r requirements.txt
-./run_all.sh          # one entry point: pulls missing data, then the whole pipeline (~15 min); printouts in results/<step>.txt
+./run_all.sh              # one entry point: pulls missing and newer data, then the whole pipeline (~15 min)
+./run_all.sh --no-update  # same, but keeps the data versions recorded in data/raw/MANIFEST.csv (reproduces our numbers)
 ```
+
+Printouts go to `results/<step>.txt`, figures to `results/plots/` (not in git: the run rebuilds them).
 
 On a fresh clone the first step downloads what git does not hold (~1.3 GB: OpenStreetMap snapshots and traffic
 sensor months). Everything else is in the repo. The period is set once in `src/fetch.py` (`CRASH_YEARS`, `YEARS`,
-`SENSOR_MONTHS`); nothing outside it is downloaded. `data/raw/MANIFEST.csv` records the URL and sha256 of every raw
-file we used: if a source has been revised since, `fetch.py` prints a warning when it downloads the file again.
+`SENSOR_MONTHS`); nothing outside it is downloaded. By default `fetch.py` also asks the datos.madrid.es catalogue
+whether a file we have was republished (this year's crash file every month, earlier years when the police revise them)
+and replaces it; files of other years stay. `data/raw/MANIFEST.csv` records URL, catalogue version and sha256 of every
+raw file, so an update shows up as a git diff and the previous version stays in git history. Offline, it carries on
+with the local files.
 
 | CRISP-DM phase | Script | What it does |
 |---|---|---|
@@ -29,10 +36,11 @@ file we used: if a source has been revised since, `fetch.py` prints a warning wh
 | | `src/models.py` | 11 candidates (baselines, linear, logistic, naive Bayes, tree, tuned forest, tuned boosting, Poisson) over 4 years |
 | Evaluation | `src/evaluate.py` | Chosen model vs today's list every year: observed difference, 90% range, business translation → `processed/results.json` |
 | | `src/explain.py` | Effect of each feature group, stability across refits, zones the model moves and why |
-| | `src/when.py` | Time windows for patrols; does weather help (day by day and hour by hour)? |
+| | `src/when.py` | Time windows for patrols (slots ≥ p33, picked from the 3 years before, checked on the next year); does weather help (day by day and hour by hour)? |
 | | `src/claims.py` | Claims made while writing the memo, checked on the data: weekly counts, night, zone turnover, rain and severity, one station vs many, weather changes, weather-specific zone lists |
 | | `src/weekly_model.py` | Alexander's weekly model: the top zones refreshed every Monday vs today's yearly list (`python src/weekly_model.py 6` = data 6 weeks late, as in practice) |
-| Deployment (prototype) | `src/score.py` | The list for the next 12 months from the latest data, with patrol windows → `processed/list_<yyyy-mm>.csv` and a map (`.html`) |
+| | `src/plots.py` | Figures for the deck and memo → `results/plots/*.png` (list below) |
+| Deployment (prototype) | `src/score.py` | The list for the next 12 months from the latest data → `processed/list_<yyyy-mm>.csv` and a map (`.html`); all 84 slots ranked with the patrol windows (≥ p33) → `processed/slots_<yyyy-mm>.csv` |
 
 `src/common.py` holds what the modelling scripts share (table, KPI, folds, chosen model).
 
@@ -44,7 +52,7 @@ is downloaded on the spot. Re-run an earlier step only to rebuild what it writes
 
 | Part | Command | Needs | Writes / prints |
 |---|---|---|---|
-| Pull data only | `python src/fetch.py` | – | `data/raw/`, `MANIFEST.csv` |
+| Pull data only | `python src/fetch.py` (`--no-update`: missing files only) | – | `data/raw/`, `MANIFEST.csv` |
 | Rebuild features | `python src/features.py` then `python src/sources.py` | raw data | `zone_year.csv`, `zone_context.csv` |
 | Re-tune the model | `python src/tune.py` (~10 min) | `zone_year`, `zone_context` | `model.json` |
 | Compare models | `python src/models.py` | `model.json` | 11 candidates, list-size curve |
@@ -53,15 +61,35 @@ is downloaded on the spot. Re-run an earlier step only to rebuild what it writes
 | Patrol time windows, weather | `python src/when.py` | `zone_year`, weather | windows, weather tests |
 | Weekly report (weekly list vs yearly list) | `python src/weekly_model.py` or `python src/weekly_model.py 6` (data 6 weeks late) | crash files | weekly share of KSI crashes for 20 and 100 zones a week |
 | Team claims | `python src/claims.py` | `model.json`; downloads Jan/Apr/Jul 2024 sensors (~280 MB) for §8 | eight checks |
-| Live list and map | `python src/score.py` | `model.json`, `zone_context` | `list_<yyyy-mm>.csv` and `.html` |
+| Plots | `python src/plots.py` (~10 s) | `model.json`, `results.json` | `results/plots/*.png` |
+| Live list and map | `python src/score.py` | `model.json`, `zone_context` | `list_<yyyy-mm>.csv` and `.html`, `slots_<yyyy-mm>.csv` |
 | WP3 deck numbers | `python src/wp3/models.py`, `evaluate_test.py`, `compare_uncertainty.py`, `explain.py` | `zone_year` | as in the WP3 deck |
 
 Add `-W ignore` to hide library warnings, as `run_all.sh` does.
 
-**New monthly crash data.** `fetch.py` never replaces a file it already has. To refresh the live list: delete
-`data/raw/crashes/<current year>.csv`, then run `python src/fetch.py --refresh-weather`, `features.py`, `sources.py`
-and `score.py`. The model is not re-tuned; do that once a year with `tune.py`.
+**New monthly crash data.** `python src/fetch.py` picks up the new crash file and extends the weather to match; then
+run `features.py`, `sources.py` and `score.py` for the new list (or just `./run_all.sh`). Other scripts called on their
+own only download missing files, never update. Re-tune once a year with `tune.py`. A new calendar year (2027) needs
+`CRASH_YEARS` and `YEARS` in `fetch.py` and the folds in `features.py` / `common.py` moved on by one.
 `src/wp3/` keeps the scripts exactly as used for the WP3 deck (paths updated only), so those numbers stay reproducible.
+
+### Plots (`results/plots/`)
+
+Colours: grey = today's list (the WP1 baseline), blue = crashes or the model, orange = KSI crashes. Dotted line = the
+average, or the baseline to beat. Error bars = 90% range from resampling.
+
+| File | Shows |
+|---|---|
+| `kpi_by_year.png` | KPI every year: model vs today's list |
+| `list_size.png` | Model minus today's list, KSI crashes caught at 10 … 1000 zones (four years), and % more |
+| `time_of_day.png`, `weekday.png` | Crashes, KSI crashes and KSI per 100 crashes by two-hour slot / weekday, 2023–25 |
+| `time_windows_week.png` | Week heatmap (7 days × 12 slots), the patrol windows (≥ p33) outlined |
+| `time_windows_slots.png` | All 84 slots of the week, crashes and KSI crashes: the p33 windows coloured, the p33 line, the slots left out in grey |
+| `time_windows_check.png` | Share of next year's crashes in the windows, every year, vs their share of the hours (67% at p33) |
+| `time_windows_curve.png` | Share of next year's KSI crashes caught by the k busiest slots, k = 1 … 84: how many windows are worth it |
+| `weather_precipitation.png`, `weather_temperature.png`, `weather_visibility.png` | Crashes and KSI crashes per hour vs expected for that hour, weekday and month |
+| `weather_change.png` | The same per day: temperature change vs the last 7 days; first rain after a dry week |
+| `weather_reported.png` | KSI per 100 crashes by the weather written in the police report |
 
 ## Validation design
 
@@ -91,6 +119,7 @@ Decision rule fixed before looking: keep the Poisson regression unless a tree mo
 | `processed/sensors_months_10.csv` | Mean vehicles/hour per sensor, year and month, with its zone (cache of the zips) | `sources.py` |
 | `raw/junctions/cruces_2026-11.csv` | Signalised junctions with installation date | datos.madrid.es, dataset 300275 |
 | `raw/weather/hourly_2019-2026.csv` | Hourly Madrid weather | Open-Meteo archive (ERA5, CC BY 4.0) |
+| `raw/weather/visibility_LEMD_2019-2026.csv` | Visibility every 30 min at Madrid-Barajas airport (METAR), for `plots.py` only | Iowa Environmental Mesonet ASOS archive |
 | `raw/osm/madrid-YY0101.osm.pbf` | OpenStreetMap, Comunidad de Madrid, 1 Jan 2022 … 2026 (not in git) | Geofabrik (ODbL) |
 | `raw/MANIFEST.csv` | URL, size, sha256 and date of every raw file | `fetch.py` |
 | `processed/zone_year.csv` | One row per zone and feature year | `features.py` |
@@ -98,6 +127,7 @@ Decision rule fixed before looking: keep the Poisson regression unless a tree mo
 | `processed/model.json` | Chosen model and the tuned settings of each family | `tune.py` |
 | `processed/results.json` | Year-by-year results, test-year detail, value scenarios | `evaluate.py` |
 | `processed/list_<yyyy-mm>.csv/.html` | Ranked zones for the next 12 months, and map of the top 100 | `score.py` |
+| `processed/slots_<yyyy-mm>.csv` | All 84 two-hour slots of the week ranked: crashes in 3 years, expected KSI crashes in 12 months, share, cumulative share, percentile, patrol window (≥ p33) | `score.py` |
 
 ## Data dictionary (`zone_year` + `zone_context`)
 
