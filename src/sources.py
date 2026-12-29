@@ -42,7 +42,7 @@ def imd_points():
 
 def _fit(a, b, src, dst):
     """Quadratic map src -> dst, fitted on the junctions file, which has both lon/lat and UTM. Error well under 1 m over Madrid.
-    ponytail: avoids a projection library; only valid inside the city box."""
+    Avoids a projection library; only valid inside the city box."""
     A = lambda u, v: np.column_stack([np.ones_like(u), u, v, u * v, u ** 2, v ** 2])
     coef, *_ = np.linalg.lstsq(A(src[0].values, src[1].values), dst.values, rcond=None)
     out = A(np.asarray(a, float), np.asarray(b, float)) @ coef
@@ -78,7 +78,7 @@ def osm_zones(path, ref):
     x1, y1 = to_utm(s.lon1.values, s.lat1.values, ref)
     x2, y2 = to_utm(s.lon2.values, s.lat2.values, ref)
     s["m"] = np.hypot(x2 - x1, y2 - y1)
-    s["zx"], s["zy"] = zone((x1 + x2) / 2, (y1 + y2) / 2)  # ponytail: a segment counts in the zone of its midpoint
+    s["zx"], s["zy"] = zone((x1 + x2) / 2, (y1 + y2) / 2)  # a segment counts in the zone of its midpoint
     p = pd.DataFrame(pts, columns=["lon", "lat", "kind"])
     p["zx"], p["zy"] = zone(*to_utm(p.lon.values, p.lat.values, ref))
     roads = s.pivot_table(index=["zx", "zy"], columns="road", values="m", aggfunc="sum").add_prefix("road_m_")

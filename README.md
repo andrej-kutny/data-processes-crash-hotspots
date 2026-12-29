@@ -18,6 +18,11 @@ pip install -r requirements.txt
 
 Printouts go to `results/<step>.txt`, figures to `results/plots/` (not in git: the run rebuilds them).
 
+In production (WP2 design) `nightly.sh` runs from cron: it pulls the sources every night and, only when a file is new or
+republished (a new month of crashes), runs the load tests and rebuilds features, evaluation and the list (~2 min).
+Retuning runs once a year. The crontab lines are at the top of `nightly.sh`; a failed step stops the run, the last good
+list stays in `data/processed/`, and cron mails the owner.
+
 On a fresh clone the first step downloads what git does not hold (~1.3 GB: OpenStreetMap snapshots and traffic
 sensor months). Everything else is in the repo. The period is set once in `src/fetch.py` (`CRASH_YEARS`, `YEARS`,
 `SENSOR_MONTHS`); nothing outside it is downloaded. By default `fetch.py` also asks the datos.madrid.es catalogue
@@ -29,6 +34,7 @@ with the local files.
 | CRISP-DM phase | Script | What it does |
 |---|---|---|
 | Data collection | `src/fetch.py` | Every raw file the pipeline needs, downloaded only if missing, logged in `raw/MANIFEST.csv` |
+| Data quality | `src/check_data.py` | **Load tests** on the raw crash files: one case number per crash with the same details on every row, each file holds its own year, points inside Madrid, only known codes, crashes per month within ±20% of a year before. A failure stops the run |
 | Data understanding | `src/check_features.py` | Signal of each crash feature; severity lift of each crash mix; **leakage check** (features rebuilt from crashes up to 31 Dec must match) |
 | Data preparation | `src/features.py` | Crash files → one row per crash → `processed/zone_year.csv` (zone × year features + next-year target) |
 | | `src/sources.py` | Traffic (2019 map and sensors in October of each year), signalised junctions, OpenStreetMap → `processed/zone_context.csv` (per zone and year, no look-ahead) |
@@ -53,6 +59,8 @@ is downloaded on the spot. Re-run an earlier step only to rebuild what it writes
 | Part | Command | Needs | Writes / prints |
 |---|---|---|---|
 | Pull data only | `python src/fetch.py` (`--no-update`: missing files only) | – | `data/raw/`, `MANIFEST.csv` |
+| Load tests | `python src/check_data.py` (~2 s) | raw crash files | ok / FAIL per test; exit 1 on failure |
+| Nightly job | `./nightly.sh` (cron) | – | `results/nightly.log`; rebuilds the list only when the data changed |
 | Rebuild features | `python src/features.py` then `python src/sources.py` | raw data | `zone_year.csv`, `zone_context.csv` |
 | Re-tune the model | `python src/tune.py` (~10 min) | `zone_year`, `zone_context` | `model.json` |
 | Compare models | `python src/models.py` | `model.json` | 11 candidates, list-size curve |

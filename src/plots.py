@@ -278,7 +278,7 @@ def weather_plots():
         h[f"exp_{tg}"] = h.groupby(cell)[tg].transform("mean")
     note = "Madrid 2019-Sep 2026 (2020 left out). Expected = average for the same hour of day, weekday and month."
 
-    # ponytail: snow = ERA5 snowfall > 0 (87 h), not "precipitation at <= 0 C" (20 h): Madrid snows around 0-3 C
+    # snow = ERA5 snowfall > 0 (87 h), not "precipitation at <= 0 C" (20 h): Madrid snows around 0-3 C
     h["precip"] = np.select([h.snowfall > 0, h.precipitation < 0.1, h.precipitation < 1],
                             ["snow (mostly <= 3 C)", "dry", "rain, light (<1 mm/h)"], "rain, >=1 mm/h")
     h["precip"] = pd.Categorical(h.precip, ["dry", "rain, light (<1 mm/h)", "rain, >=1 mm/h", "snow (mostly <= 3 C)"])
