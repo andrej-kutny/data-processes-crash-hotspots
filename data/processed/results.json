@@ -1,0 +1,122 @@
+{
+ "model": {
+  "family": "poisson",
+  "params": {
+   "alpha": 0.01
+  },
+  "groups": [
+   "volume",
+   "trend",
+   "neighbours",
+   "mix",
+   "sensor traffic"
+  ],
+  "columns": [
+   "crashes_1y",
+   "crashes_3y",
+   "ksi_1y",
+   "ksi_3y",
+   "trend",
+   "nbr_crashes_3y",
+   "nbr_ksi_3y",
+   "pedestrian_share",
+   "motorbike_share",
+   "bike_scooter_share",
+   "night_share",
+   "weekend_share",
+   "junction_share",
+   "highway_share",
+   "alcohol_drugs_share",
+   "sensor_traffic",
+   "nbr_sensor_traffic",
+   "sensors"
+  ],
+  "tuning": {
+   "2023": "18.4%",
+   "2024": "17.4%",
+   "caught": 198,
+   "deviance": 0.46744
+  }
+ },
+ "years": [
+  {
+   "year": "2023",
+   "used_for_choice": true,
+   "ksi_total": 554,
+   "today_caught": 102,
+   "model_caught": 102,
+   "today_share": 0.18411552346570398,
+   "model_share": 0.18411552346570398,
+   "diff_crashes": 0,
+   "diff_pts": 0.0,
+   "diff_90_lo": -2.5901420315272703,
+   "diff_90_hi": 2.527075812274368,
+   "p_model_ahead": 0.474,
+   "p_tie": 0.061
+  },
+  {
+   "year": "2024",
+   "used_for_choice": true,
+   "ksi_total": 553,
+   "today_caught": 89,
+   "model_caught": 96,
+   "today_share": 0.1609403254972875,
+   "model_share": 0.1735985533453888,
+   "diff_crashes": 7,
+   "diff_pts": 1.2658227848101267,
+   "diff_90_lo": -0.7645925580672724,
+   "diff_90_hi": 3.2479249591162946,
+   "p_model_ahead": 0.84,
+   "p_tie": 0.026
+  },
+  {
+   "year": "2025",
+   "used_for_choice": false,
+   "ksi_total": 470,
+   "today_caught": 88,
+   "model_caught": 88,
+   "today_share": 0.18723404255319148,
+   "model_share": 0.18723404255319148,
+   "diff_crashes": 0,
+   "diff_pts": 0.0,
+   "diff_90_lo": -3.0114029587310434,
+   "diff_90_hi": 2.9479289940828397,
+   "p_model_ahead": 0.471,
+   "p_tie": 0.049
+  },
+  {
+   "year": "2026 Jan-Sep",
+   "used_for_choice": false,
+   "ksi_total": 369,
+   "today_caught": 52,
+   "model_caught": 51,
+   "today_share": 0.14092140921409213,
+   "model_share": 0.13821138211382114,
+   "diff_crashes": -1,
+   "diff_pts": -0.27100271002710025,
+   "diff_90_lo": -2.910891727964899,
+   "diff_90_hi": 2.479338842975207,
+   "p_model_ahead": 0.403,
+   "p_tie": 0.05
+  }
+ ],
+ "test_2025": {
+  "today_share": 0.18723404255319148,
+  "model_share": 0.18723404255319148,
+  "today_matches_wp1": 1.0,
+  "hindsight_ceiling": 0.35319148936170214,
+  "zones_hit_model": 54,
+  "zones_hit_today": 55,
+  "missed_model": 382,
+  "missed_today": 382,
+  "zones_in_both": 66,
+  "expected_in_top_model": 104.44145213297024,
+  "actual_in_top_model": 88,
+  "fatal_share_of_ksi": 0.06808510638297872,
+  "value_per_ksi_crash": 467000.0,
+  "gap_to_ceiling": 78,
+  "ranking_with_2025_included": 0.21063829787234042,
+  "realistic_gap": 11
+ },
+ "mean_gain_crashes_per_year": 1.5
+}

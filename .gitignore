@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Large raw data (~1 GB): src/fetch.py pulls it again; data/raw/MANIFEST.csv holds the hashes of the files we used
+data/raw/osm/
+data/raw/traffic/sensors/*.zip
+data/raw/**/*.part
+
+# Printouts and figures: ./run_all.sh rebuilds them (numbers in FINDINGS.md, tables in data/processed/)
+results/
