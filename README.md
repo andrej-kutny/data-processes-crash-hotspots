@@ -61,7 +61,7 @@ is downloaded on the spot. Re-run an earlier step only to rebuild what it writes
 | Patrol time windows, weather | `python src/when.py` | `zone_year`, weather | windows, weather tests |
 | Weekly report (weekly list vs yearly list) | `python src/weekly_model.py` or `python src/weekly_model.py 6` (data 6 weeks late) | crash files | weekly share of KSI crashes for 20 and 100 zones a week |
 | Team claims | `python src/claims.py` | `model.json`; downloads Jan/Apr/Jul 2024 sensors (~280 MB) for §8 | eight checks |
-| Plots | `python src/plots.py` (~10 s) | `model.json`, `results.json` | `results/plots/*.png` |
+| Plots | `python src/plots.py` (~10 s); `--deck` for the slide palette, no titles or footnotes | `model.json`, `results.json` | `results/plots/*.png`; `results/plots/deck/*.png` |
 | Live list and map | `python src/score.py` | `model.json`, `zone_context` | `list_<yyyy-mm>.csv` and `.html`, `slots_<yyyy-mm>.csv` |
 | WP3 deck numbers | `python src/wp3/models.py`, `evaluate_test.py`, `compare_uncertainty.py`, `explain.py` | `zone_year` | as in the WP3 deck |
 
@@ -90,6 +90,24 @@ average, or the baseline to beat. Error bars = 90% range from resampling.
 | `weather_precipitation.png`, `weather_temperature.png`, `weather_visibility.png` | Crashes and KSI crashes per hour vs expected for that hour, weekday and month |
 | `weather_change.png` | The same per day: temperature change vs the last 7 days; first rain after a dry week |
 | `weather_reported.png` | KSI per 100 crashes by the weather written in the police report |
+
+## Final deliverable: where each part comes from
+
+Maps the items of the final-deliverable brief (deck and memo chapters) to the script and output that back them.
+
+| Brief item | Memo | Backed by |
+|---|---|---|
+| Business case: question, decision and owner, levers, KPI and its baseline | Ch. 1 | `evaluate.py` (18.7% baseline reproduced, 35.3% hindsight ceiling, 21.1% realistic ceiling); `kpi_by_year.png` |
+| WP1 hypotheses H1–H4, updated | Ch. 1 | `check_features.py`, `models.py` (KSI-only list), `claims.py` §3 (zone turnover), `explain.py` (H3), `evaluate.py` (H4) |
+| Data engineering: sources, pipeline and ETL, data quality, governance | Ch. 2 | `fetch.py` + `data/raw/MANIFEST.csv` (ingest, versions, hashes), `features.py`, `sources.py`, `check_features.py` (leakage test); FINDINGS §3 (data log) |
+| Model: algorithm and rationale, feature engineering, candidates benchmarked | Ch. 3 | `tune.py` (choices on the tuning years only), `models.py` (11 candidates), `list_size.png` |
+| Validation and interpretation: baselines, uncertainty, cost of errors, drivers | Ch. 3 | `evaluate.py` (90% ranges, false alarms and misses, value scenarios), `explain.py`, `when.py`, `claims.py`, `weekly_model.py`, `plots.py` |
+| Exploitation: consumption mode and prototype | Ch. 4 | `score.py` → `list_<yyyy-mm>.csv`, map `.html`, `slots_<yyyy-mm>.csv` |
+| Monitoring | Ch. 4 | `./run_all.sh` on each monthly crash file: `fetch.py` picks it up, `evaluate.py` re-scores the KPI against today's list |
+| Impact on the WP1 KPI, recommendation, limitations | Ch. 4 | `evaluate.py`; FINDINGS §1–2 and §5; *Known limitations* below |
+| Annex: code, data dictionary, references | Annex | this README |
+
+Adoption plan and governance roles are organisational and live in the memo only.
 
 ## Validation design
 
@@ -129,7 +147,9 @@ Decision rule fixed before looking: keep the Poisson regression unless a tree mo
 | `processed/list_<yyyy-mm>.csv/.html` | Ranked zones for the next 12 months, and map of the top 100 | `score.py` |
 | `processed/slots_<yyyy-mm>.csv` | All 84 two-hour slots of the week ranked: crashes in 3 years, expected KSI crashes in 12 months, share, cumulative share, percentile, patrol window (≥ p33) | `score.py` |
 
-## Data dictionary (`zone_year` + `zone_context`)
+## Data dictionary
+
+### `zone_year` + `zone_context` (model input)
 
 | Group | Column | Meaning |
 |---|---|---|
@@ -151,6 +171,28 @@ Decision rule fixed before looking: keep the Poisson regression unless a tree mo
 
 Zones with no crash in the past 3 years are not ranked; they hold ~1% of next year's KSI crashes, which still count in the KPI's denominator.
 
+### `list_<yyyy-mm>.csv` (delivered zone list)
+
+| Column | Meaning |
+|---|---|
+| `rank` | Rank by the model's expected KSI crashes (1 = highest); the top 100 is the list |
+| `rank_today` | Rank on today's method (crashes in the last 12 months) |
+| `street`, `district` | Most common crash location and district of the zone in the last 3 years |
+| `expected_ksi_12m` | Expected KSI crashes in the next 12 months: a ranking score, not a promise (2025: top 100 expected 104, actual 88) |
+| `crashes_1y`, `ksi_1y`, `crashes_3y`, `motorbike_share`, `signals` | As in `zone_year`, on the last 12 months / 3 years |
+| `zx`, `zy`, `lon`, `lat` | Zone key and its centre (WGS84) |
+
+### `slots_<yyyy-mm>.csv` (patrol windows)
+
+| Column | Meaning |
+|---|---|
+| `rank`, `day`, `hours` | Two-hour slot of the week (Mon 00-02h … Sun 22-24h), busiest first |
+| `crashes_3y` | Crashes in the slot in the last 3 years |
+| `expected_ksi_12m` | Expected KSI crashes in the slot in the next 12 months (its share of crashes × KSI crashes per year) |
+| `share`, `cum_share` | Share of crashes in the slot; cumulative share down the ranking |
+| `percentile` | Share of the other slots it is at least as busy as |
+| `window` | Patrol window: `percentile` ≥ `Q` (p33) |
+
 See [FINDINGS.md](FINDINGS.md) for what worked, what did not, every change to the data, and data that would help.
 
 ## Known limitations
@@ -159,3 +201,14 @@ See [FINDINGS.md](FINDINGS.md) for what worked, what did not, every change to th
 - Yearly traffic maps (IMD) stop in 2020 (2019 used); sensors cover main roads only (43% of ranked zones have one) and one month a year. Junctions are today's list, so junctions removed in earlier years are missing.
 - OpenStreetMap completeness grows over time (mapped crossings: 36k in 2022, 58k in 2026), partly mapping effort rather than new streets.
 - Weather is city-wide (one grid point); in production it would come from AEMET forecasts.
+
+## References
+
+- Ayuntamiento de Madrid, datos.madrid.es (CC BY 4.0): *Accidentes de tráfico* (300228); *Tráfico. Intensidad media diaria
+  por tramos* (203962); *Tráfico. Histórico de datos del tráfico desde 2013* (208627); *Tráfico. Ubicación de los puntos de
+  medida* (202468); *Cruces semaforizados* (300275).
+- Policía Municipal de Madrid, *Memoria de Siniestralidad Vial de la Ciudad de Madrid 2024* (baseline context, WP1).
+- OpenStreetMap contributors, extracts by Geofabrik GmbH (ODbL).
+- Open-Meteo historical weather API, ERA5 reanalysis (Copernicus), CC BY 4.0.
+- Iowa Environmental Mesonet, ASOS/METAR archive, station LEMD (Madrid-Barajas): visibility.
+- DGT, values of preventing a death (€2M) and a serious injury (€355k), as used in WP3 (`evaluate.py`).

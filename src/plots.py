@@ -18,8 +18,11 @@
     weather_reported.png       KSI per 100 crashes by the weather the police wrote in the report
 Dotted lines: the average. Error bars: 90% range from resampling hours (or days, or crashes).
 
-    python src/plots.py
+    python src/plots.py          # for the memo: results/plots/
+    python src/plots.py --deck   # for the slides: results/plots/deck/ (deck palette, Calibri-sized text, no title or
+                                 # footnote: the slide carries them)
 """
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -39,17 +42,29 @@ OUT = Path(__file__).resolve().parents[1] / "results" / "plots"
 # reference palette (dataviz skill): categorical slots 1-3, neutral gray, text inks, sequential blue ramp
 BLUE, ORANGE, AQUA, GRAY, INK, INK2 = "#257de0", "#f47230", "#00b894", "#c4c4c4", "#191919", "#666666"
 RAMP = matplotlib.colors.LinearSegmentedColormap.from_list("blue", ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"])
+LIGHT, PALE, FS, FONT = "#84b9f3", "#cce3fd", 7, "DejaVu Sans"  # lighter tier, band fill, small text size
+DECK = "--deck" in sys.argv
+if DECK:  # TEAM-FINAL.pptx palette: navy, red, slate; Carlito has Calibri's metrics
+    OUT = OUT / "deck"
+    BLUE, ORANGE, AQUA, GRAY, INK, INK2 = "#1B2A41", "#D64045", "#5B7A99", "#C9CFD8", "#1B2A41", "#5B7A99"
+    LIGHT, PALE, FS, FONT = "#8EA3BB", "#DCE3EB", 10, "Carlito"
+    RAMP = matplotlib.colors.LinearSegmentedColormap.from_list("navy", ["#EEF2F6", "#C3CEDB", "#8EA3BB", "#5B7A99", "#1B2A41"])
 PQ = f"p{100 * Q:.0f}"  # the window rule as text, e.g. p33
 SLOTS = [f"{2 * s:02d}-{2 * s + 2:02d}" for s in range(12)]
 rng = np.random.default_rng(0)
-sns.set_theme(style="whitegrid", font_scale=0.9, rc={
+sns.set_theme(style="whitegrid", font=FONT, font_scale=1.25 if DECK else 0.9, rc={
     "axes.edgecolor": GRAY, "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2, "text.color": INK,
     "grid.color": "#ececec", "axes.titleweight": "bold", "axes.titlelocation": "left", "figure.dpi": 150})
 
 
 def save(fig, name, note):
-    fig.text(0.01, 0.005, note, color=INK2, fontsize=7, va="bottom")
-    fig.tight_layout(rect=(0, 0.035 * (1 + note.count("\n")), 1, 1))
+    if DECK:  # the slide holds the title and the source line; panel titles of multi-panel figures stay
+        plots_ = [a for a in fig.axes if a.get_label() != "<colorbar>"]
+        if len(plots_) == 1:
+            plots_[0].set_title("")
+        note = ""
+    fig.text(0.01, 0.005, note, color=INK2, fontsize=FS, va="bottom")
+    fig.tight_layout(rect=(0, 0.035 * (1 + note.count("\n")) if note else 0, 1, 1))
     fig.savefig(OUT / name, bbox_inches="tight")
     plt.close(fig)
     print("  ", name)
@@ -59,7 +74,7 @@ def average(ax, y, text="average", label=None, left=False):
     ax.axhline(y, ls=":", lw=1.5, color=INK, zorder=3, label=label)
     if text:
         ax.annotate(text, (0 if left else 1, y), xycoords=("axes fraction", "data"), xytext=(2 if left else -2, 3),
-                    textcoords="offset points", ha="left" if left else "right", va="bottom", color=INK2, fontsize=7, bbox=dict(fc="white", ec="none", pad=1, alpha=0.85))
+                    textcoords="offset points", ha="left" if left else "right", va="bottom", color=INK2, fontsize=FS, bbox=dict(fc="white", ec="none", pad=1, alpha=0.85))
 
 
 def bars(ax, x, y, color, title, ylabel, mean=True):
@@ -86,7 +101,7 @@ def accuracy():
     fig, ax = plt.subplots(figsize=(7.5, 3.6))
     sns.barplot(long, x="year", y="share", hue="list", palette=[GRAY, BLUE], ax=ax, width=0.7, gap=0.08)
     for cont in ax.containers:
-        ax.bar_label(cont, labels=[f"{v.get_height():.1%}" for v in cont], fontsize=7, color=INK2, padding=2)
+        ax.bar_label(cont, labels=[f"{v.get_height():.1%}" for v in cont], fontsize=FS, color=INK2, padding=2)
     ax.yaxis.set_major_locator(matplotlib.ticker.MultipleLocator(0.05))
     ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1, 0))
     ax.set(title="Share of next year's KSI crashes in the top 100 zones", xlabel="Year predicted", ylabel="", ylim=(0, 0.25))
@@ -104,8 +119,8 @@ def accuracy():
     diff, base = per_year.sum(axis=1), pd.Series([sum(caught(today, yr, k) for yr in TUNE + REPORT) for k in ks], index=ks)
     print("\nModel minus today's list, KSI crashes caught, by list size and year\n" + per_year.assign(total=diff, today=base).to_string())
     fig, ax = plt.subplots(figsize=(9, 3.6))
-    bars_ = ax.bar(range(len(ks)), diff.values, width=0.65, color=[BLUE if k == TOP else "#84b9f3" for k in ks])
-    ax.bar_label(bars_, labels=[f"{diff[k]:+d}\n{diff[k] / base[k]:+.0%}" for k in ks], fontsize=7, color=INK2, padding=2)
+    bars_ = ax.bar(range(len(ks)), diff.values, width=0.65, color=[BLUE if k == TOP else LIGHT for k in ks])
+    ax.bar_label(bars_, labels=[f"{diff[k]:+d}\n{diff[k] / base[k]:+.0%}" for k in ks], fontsize=FS, color=INK2, padding=2)
     ax.set_xticks(range(len(ks)), [str(k) for k in ks])
     ax.axhline(0, color=INK, lw=1)
     ax.margins(y=0.2)
@@ -124,10 +139,10 @@ def time_plots():
         fig, axes = plt.subplots(1, 3, figsize=(13, 3.4))
         bars(axes[0], ticks, g.crashes / YRS, BLUE, "Crashes per year", "")
         bars(axes[1], ticks, g.ksi / YRS, ORANGE, "KSI crashes per year", "")
-        axes[1].bar_label(axes[1].containers[0], labels=[f"{v:.0%}" for v in g.ksi / g.ksi.sum()], fontsize=7, color=INK2, padding=2)
+        axes[1].bar_label(axes[1].containers[0], labels=[f"{v:.0%}" for v in g.ksi / g.ksi.sum()], fontsize=FS, color=INK2, padding=2)
         axes[1].set_ylim(top=axes[1].get_ylim()[1] * 1.3)
         axes[1].legend(handles=[matplotlib.patches.Patch(color=ORANGE, label="% above bar = share of all KSI crashes")],
-                       frameon=False, loc="upper right" if len(ticks) <= 7 else "upper left", fontsize=7)
+                       frameon=False, loc="upper right" if len(ticks) <= 7 else "upper left", fontsize=FS)
         bars(axes[2], ticks, 100 * g.ksi / g.crashes, AQUA, "KSI per 100 crashes", "", mean=False)
         average(axes[2], 100 * g.ksi.sum() / g.crashes.sum(), left=len(ticks) > 7)
         for ax in axes:
@@ -145,9 +160,9 @@ def window_plots():
         grid = (for_slot(col).values / YRS).reshape(7, 12)
         text = np.vectorize(lambda v: f"{v / 1000:.1f}k" if v >= 1000 else f"{v:.0f}")(grid)
         sns.heatmap(grid, ax=ax, cmap=RAMP, xticklabels=SLOTS, yticklabels=DAYS, cbar_kws={"shrink": 0.8},
-                    annot=text, fmt="", annot_kws={"fontsize": 6}, linewidths=1, linecolor="white")
+                    annot=text, fmt="", annot_kws={"fontsize": FS - 1}, linewidths=1, linecolor="white")
         for s in w:
-            ax.add_patch(plt.Rectangle((s % 12, s // 12), 1, 1, fill=False, ec=INK, lw=1.6))
+            ax.add_patch(plt.Rectangle((s % 12, s // 12), 1, 1, fill=False, ec=ORANGE if DECK else INK, lw=2 if DECK else 1.6))
         ax.set(title=title, xlabel="Two-hour slot", ylabel="")
         ax.tick_params(axis="y", labelrotation=0)
         plt.setp(ax.get_xticklabels(), rotation=45, ha="right", rotation_mode="anchor")
@@ -170,7 +185,7 @@ def window_plots():
         ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1, 1))
         ax.set(title=f"Share of {what} in each two-hour slot: the {len(w)} windows (>= {PQ}, {len(w) / 84:.0%} of hours) hold "
                      f"{sh[list(w)].sum():.0%}", xlabel="", ylabel="")
-    axes[0].legend(title="", frameon=False, loc="upper left", ncol=3, fontsize=8)
+    axes[0].legend(title="", frameon=False, loc="upper left", ncol=3, fontsize=FS + 1)
     axes[0].set_ylim(top=axes[0].get_ylim()[1] * 1.15)
     axes[1].set_xticks([d * 12 + 5.5 for d in range(7)], DAYS)
     save(fig, "time_windows_slots.png", "Madrid, 2023-2025, the same years the windows are picked from (so in the crashes panel the windows are the "
@@ -188,13 +203,13 @@ def window_plots():
     fig, ax = plt.subplots(figsize=(7.5, 3.6))
     sns.barplot(r, x="year", y="share", hue="what", palette=[ORANGE, BLUE], ax=ax, width=0.7, gap=0.08)
     for cont in ax.containers:
-        ax.bar_label(cont, labels=[f"{v.get_height():.0%}" for v in cont], fontsize=7, color=INK2, padding=2)
-    average(ax, np.mean(hours), "baseline", label=f"Baseline: {np.mean(hours):.0%}, the windows' share of the week's hours\n"
+        ax.bar_label(cont, labels=[f"{v.get_height():.0%}" for v in cont], fontsize=FS, color=INK2, padding=2)
+    average(ax, np.mean(hours), None if DECK else "baseline", label=f"Baseline: {np.mean(hours):.0%}, the windows' share of the week's hours\n"
                                                   "(what the same number of random slots would catch)")
     ax.set_yticks(np.arange(0, 1.01, 0.2))
     ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1, 0))
     ax.set(title=f"Share of next year's crashes inside the patrol windows (>= {PQ})", xlabel="Year predicted", ylabel="", ylim=(0, 1.2))
-    ax.legend(title="", frameon=False, loc="upper left", ncol=3, fontsize=8)
+    ax.legend(title="", frameon=False, loc="upper left", ncol=3, fontsize=FS + 1)
     save(fig, "time_windows_check.png", "Windows picked each year from the 3 years before (most crashes), then checked on the next year.")
 
     # how many slots? share of next year's KSI crashes caught by the k busiest slots of the 3 years before, k = 1 ... 84
@@ -205,18 +220,18 @@ def window_plots():
         curves[label(yr + 1)] = [nxt.isin(rank.index[:k]).mean() for k in range(85)]
     cu = pd.DataFrame(curves)
     fig, ax = plt.subplots(figsize=(7.5, 4))
-    ax.fill_between(cu.index, cu.min(axis=1), cu.max(axis=1), color="#cce3fd", label="Range over the 4 years")
+    ax.fill_between(cu.index, cu.min(axis=1), cu.max(axis=1), color=PALE, label="Range over the 4 years")
     ax.plot(cu.index, cu.mean(axis=1), color=BLUE, lw=2, label="Busiest slots first (average of 4 years)")
     ax.plot([0, 84], [0, 1], ls=":", lw=1.5, color=INK, label="Baseline: slots picked at random")
     n = len(w)
     ax.axvline(n, color=ORANGE, lw=1.2)
     ax.annotate(f"{PQ} windows: {n} slots,\n{cu.loc[n].mean():.0%} of KSI crashes", (n, cu.loc[n].mean()), xytext=(n + 2, 0.45),
-                fontsize=8, color=INK2, ha="left", arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
+                fontsize=FS + 1, color=INK2, ha="left", arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
     ax.xaxis.set_major_locator(matplotlib.ticker.MultipleLocator(7))
     ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1, 0))
     ax.set(title="Share of next year's KSI crashes caught by the k busiest slots", xlabel="Two-hour slots patrolled per week (k)",
            ylabel="", xlim=(0, 84), ylim=(0, 1))
-    ax.legend(frameon=False, loc="lower right", fontsize=8)
+    ax.legend(frameon=False, loc="lower right", fontsize=FS + 1)
     gain = cu.mean(axis=1).diff(7)[7::7] * 12  # extra share per extra slot, relative to an average slot (1/84)
     print("\nKSI share caught by the k busiest slots (mean of 4 years) and what each block of 7 extra slots adds vs an average slot")
     print(pd.DataFrame({"share": cu.mean(axis=1)[7::7].round(3), "per slot vs average": gain.round(2)}).T.to_string())

@@ -12,3 +12,4 @@ for step in features sources check_features tune models evaluate explain when cl
   echo "== $step"
   python -W ignore "src/$step.py" | tee "results/$step.txt"
 done
+python -W ignore src/plots.py --deck > /dev/null  # same figures in the deck palette -> results/plots/deck/
