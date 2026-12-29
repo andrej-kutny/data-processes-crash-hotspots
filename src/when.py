@@ -23,7 +23,7 @@ from features import load_crashes
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 FIXED = ["01-01", "01-06", "05-01", "05-02", "05-15", "08-15", "10-12", "11-01", "11-09", "12-06", "12-08", "12-25"]
-# ponytail: Madrid holidays hardcoded (national + regional + local), Easter Thu/Fri computed; shifted holidays ignored
+# Madrid holidays hardcoded (national + regional + local), Easter Thu/Fri computed; shifted holidays ignored
 
 
 def daily_weather():

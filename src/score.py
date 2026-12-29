@@ -45,6 +45,8 @@ now["lon"], now["lat"] = lon.round(5), lat.round(5)
 out = now.sort_values("rank")[["rank", "rank_today", "street", "district", "expected_ksi_12m", "crashes_1y", "ksi_1y",
                                 "crashes_3y", "motorbike_share", "signals", "zx", "zy", "lon", "lat"]]
 stamp = f"{cut:%Y-%m}"
+# delivery checks (memo 2.6), before anything is written: a broken list never replaces the last good one
+assert len(out) >= TOP and out.expected_ksi_12m.head(TOP).gt(0).all() and out.street.head(TOP).ne("?").all(), "delivery check: top list incomplete"
 out.to_csv(DATA / "processed" / f"list_{stamp}.csv", index=False, float_format="%.4g")
 
 last3 = crashes[date > cut - pd.DateOffset(years=3)]
@@ -53,6 +55,7 @@ r = ranking(last3)
 r = pd.DataFrame({"rank": range(1, 85), "day": [DAYS[s // 12] for s in r.index], "hours": [f"{2 * (s % 12):02d}-{2 * (s % 12) + 2:02d}h" for s in r.index],
                   "crashes_3y": r.crashes, "expected_ksi_12m": r.share * last3.ksi.sum() / 3, "share": r.share,
                   "cum_share": r.cum_share, "percentile": r.percentile, "window": r.index.isin(slots)})
+assert len(r) == 84 and r.window.any(), "delivery check: slot ranking incomplete"
 r.to_csv(DATA / "processed" / f"slots_{stamp}.csv", index=False, float_format="%.4g")
 when_txt = describe(slots)
 

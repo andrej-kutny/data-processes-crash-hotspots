@@ -8,7 +8,8 @@ cd "$(dirname "$0")"
 mkdir -p results
 echo "== fetch"
 python -W ignore src/fetch.py "$@" | tee results/fetch.txt
-for step in features sources check_features tune models evaluate explain when claims weekly_model score plots; do
+for step in check_data features sources check_features tune models evaluate explain when claims weekly_model score plots; do
   echo "== $step"
   python -W ignore "src/$step.py" | tee "results/$step.txt"
 done
+python -W ignore src/plots.py --deck > /dev/null  # same figures in the deck palette -> results/plots/deck/
