@@ -7,17 +7,19 @@
 #   0 2 * * *  /opt/crash-list/nightly.sh >> /opt/crash-list/results/nightly.log 2>&1 || echo "nightly.sh failed: see results/nightly.log"
 #   0 3 2 1 *  cd /opt/crash-list && python src/tune.py > results/tune.txt 2>&1 || echo "tune.py failed"
 #
-# The period in src/fetch.py (CRASH_YEARS, YEARS) is fixed for reproducibility; bump it each January.
+# Years are fixed in the code for reproducibility. Each January, update CRASH_YEARS and YEARS (fetch.py), SPLIT (features.py),
+# TUNE, REPORT and label (common.py) and the last training year in score.py.
 set -eo pipefail
 cd "$(dirname "$0")"
 mkdir -p results
-before=$(cat data/raw/MANIFEST.csv)
+built=results/MANIFEST.built  # the manifest of the last successful rebuild: a failed night is retried, not skipped
 python -W ignore src/fetch.py > results/fetch.txt  # rewrites the manifest only when a file is new or republished
-if [ "$before" = "$(cat data/raw/MANIFEST.csv)" ]; then
+if cmp -s data/raw/MANIFEST.csv "$built"; then
   echo "$(date '+%F %T') no new data"
   exit 0
 fi
 for step in check_data features sources check_features evaluate score; do  # a failed load test stops here
   python -W ignore "src/$step.py" > "results/$step.txt"
 done
+cp data/raw/MANIFEST.csv "$built"
 echo "$(date '+%F %T') new data: list rebuilt -> data/processed/"
